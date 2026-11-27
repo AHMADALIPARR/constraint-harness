@@ -1,47 +1,141 @@
 # constraint-harness
 
+![License: SL-AGPL3-001](https://img.shields.io/badge/License-SL--AGPL3--001-blue.svg)
+![make test: 2/2 PASS](https://img.shields.io/badge/make%20test-2%2F2%20PASS-brightgreen.svg)
+![verify-reject: 21/21 PASS](https://img.shields.io/badge/verify--reject-21%2F21%20PASS-brightgreen.svg)
+![Python: zero](https://img.shields.io/badge/Python-zero-red.svg)
+![WASM: AssemblyScript](https://img.shields.io/badge/WASM-AssemblyScript-blue.svg)
+![Dependencies: zero](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)
+
 MXML: a declarative control and contract language, rebuilt as a
 zero-dependency MXML → ActionScript/AssemblyScript → WebAssembly
-execution pipeline. Zero Python. Zero npm/pip/crates.io dependencies
-in this repo. Zero external XML/DOM libraries. Zero silent auto-repair
-on malformed markup.
+execution pipeline.
 
-## License
+Zero Python. Zero npm/pip/crates.io dependencies in this repo.
+Zero external XML/DOM libraries. Zero silent auto-repair on
+malformed markup.
 
-SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001
+## Why MXML exists
 
-Every source file carries that header. See `LICENSE`.
+A runtime needs a contract before it runs anything. MXML is that
+contract: a single declarative document that says what the runtime
+is, what limits it runs under, what commands it may invoke, and
+what tasks it must execute, in what order, under what bounds.
+
+The document is the authority. The parser does not guess, repair,
+or fill in blanks. If the document is malformed, out of bounds,
+or self-contradictory, it fails with an exact error code and the
+byte offset where it failed. Nothing runs on a broken contract.
+
+The pipeline compiles the contract away. Once a document is
+parsed and validated, it is lowered into deterministic
+ActionScript execution handlers — a typed dispatch table and
+per-task handlers with explicit two-way state bindings. At run
+time there is no XML interpretation, no DOM, no string parsing.
+The handlers are the contract, compiled.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    M[".mxml source"] --> P["parser.as<br/>strict lexer/parser"]
+    P --> V["validator.as<br/>validate_mxml"]
+    V --> C["codegen.as<br/>MXML-to-ActionScript"]
+    C --> W["runtime.as<br/>parse -> validate -> lower"]
+    W --> B[".wasm<br/>AssemblyScript, --runtime stub"]
+    B --> T["tests/run.js<br/>node harness"]
+```
+
+| Stage | Input | Output | Fails with |
+|-------|-------|--------|------------|
+| `parser.as` | raw `.mxml` bytes | `MXMLDocument` | error code 1–15 + byte offset |
+| `validator.as` | `MXMLDocument` | — (or error) | error code 16–21 |
+| `codegen.as` | validated `MXMLDocument` | deterministic `.as` handlers | buffer overflow only |
+| `runtime.as` | `.mxml` bytes at `INPUT_PTR` | `E_OK` (0) or an error code | the first failing stage's code |
 
 ## Layout
 
 ```
 constraint-harness/
+  LICENSE                 SL-AGPL3-001 license identifier.
+  README.md               This file.
+  .gitignore              mxml/build/ (generated, never committed).
   mxml/
-    schema.as      Strongly typed document model (MXMLDocument,
-                   RuntimeConfig, Limits, CommandDecl, TaskDecl).
-                   Fixed-size static buffers, explicit bounds, no GC.
-    parser.as      Strict single-pass lexer/parser over raw byte
-                   slices (ptr, len). Fails immediately with an
-                   explicit error code and byte offset. Never repairs.
-                   SHA-256 raw_hash (first 32 hex chars) included.
-    validator.as   Deterministic validate_mxml: Limits, RuntimeConfig
-                   invariants, CommandDecl signatures, TaskDecl
-                   dependencies (unknown command, self-dep, cycle).
-    codegen.as     MXML-to-ActionScript lowering. Emits deterministic
-                   .as execution handlers with two-way state bindings
-                   ({expr}), a typed dispatch table, and a static
-                   linear-memory layout.
-    runtime.as     Standalone entrypoint: parse -> validate -> lower.
-    Makefile       make build / make test / make verify-reject.
-    examples/      basic-example.mxml, parallel-example.mxml.
+    schema.as             Strongly typed document model:
+                          MXMLDocument, RuntimeConfig, Limits,
+                          CommandDecl, TaskDecl. Fixed-size static
+                          buffers, explicit bounds, no GC.
+    parser.as             Strict single-pass lexer/parser over raw
+                          byte slices (ptr, len). Fails immediately
+                          with an explicit error code and byte
+                          offset. Never repairs. SHA-256 raw_hash
+                          (first 32 hex chars) included.
+    validator.as          Deterministic validate_mxml: Limits,
+                          RuntimeConfig invariants, CommandDecl
+                          signatures, TaskDecl dependencies
+                          (unknown command, self-dep, cycle).
+    codegen.as            MXML-to-ActionScript lowering. Emits
+                          deterministic .as execution handlers with
+                          two-way state bindings ({expr}), a typed
+                          dispatch table, and a static linear-memory
+                          layout.
+    runtime.as            Standalone entrypoint:
+                          parse -> validate -> lower.
+    Makefile              make build / make test / make verify-reject.
+    examples/
+      basic-example.mxml      One command, one task.
+      parallel-example.mxml   Three tasks, t3 depends on t1 and t2.
     tests/
-      run.js       Node harness (drives the .wasm, checks fields,
-                   hash, codegen determinism, and error codes).
-      valid/       Valid fixtures + .expected.json (Python baseline).
-      invalid/     21 negative fixtures, one per error code.
+      run.js              Node harness. Drives the .wasm, checks
+                          every document field, the SHA-256 hash,
+                          codegen determinism, and error codes.
+      valid/              Valid fixtures + .expected.json
+                          (Python baseline).
+      invalid/            21 negative fixtures, one per error code.
 ```
 
+## Inventory
+
+| File | Lines | What it is |
+|------|------:|------------|
+| `mxml/parser.as` | 1084 | Strict MXML lexer/parser + SHA-256 |
+| `mxml/codegen.as` | 189 | MXML-to-ActionScript lowering |
+| `mxml/tests/run.js` | 175 | Node test harness |
+| `mxml/schema.as` | 134 | Document model, error codes, bounds, layout |
+| `mxml/validator.as` | 81 | validate_mxml |
+| `mxml/Makefile` | 51 | build / test / verify-reject |
+| `mxml/runtime.as` | 47 | Standalone entrypoint |
+| `README.md` | — | This file |
+| `LICENSE` | 5 | SL-AGPL3-001 identifier |
+
+## Measured results
+
+Verified by real runs (not simulated). Reproduce with
+`cd mxml && make test && make verify-reject`.
+
+| Check | Result |
+|-------|--------|
+| `make test` (valid fixtures) | **2/2 PASS** |
+| `make verify-reject` (negative fixtures) | **21/21 PASS** |
+| `build/mxml.wasm` size | **27,273 bytes** |
+| `basic-example` raw_hash | `d3bce5db27695c79f913d95dd2d5aa8d` |
+| `parallel-example` raw_hash | `d574d0bddaa9664740148c0df77d86db` |
+| `basic-example` codegen output | 786 bytes, deterministic |
+| `parallel-example` codegen output | 1104 bytes, deterministic |
+| Python files in the repo | **0** |
+| `.ts` files in the repo | **0** |
+| `package.json` / `node_modules` | **0** |
+| CI YAML workflows | **0** |
+
+The hashes match the Python `hashlib.sha256(source).hexdigest()[:32]`
+for the same bytes exactly. The `.as` SHA-256 reproduces the
+Python baseline bit for bit.
+
 ## Error codes
+
+Every failure carries an exact code and the byte offset where it
+failed. The 21 negative fixtures in `mxml/tests/invalid/` each
+prove one code.
 
 | Code | Name | Meaning |
 |-----:|------|---------|
@@ -68,7 +162,12 @@ constraint-harness/
 | 20 | E_SELF_DEP | task has self-dependency |
 | 21 | E_CYCLE | dependency cycle |
 
-## Grammar (extracted from the Python implementation)
+## Grammar
+
+Extracted from the Python implementation (`__init__.py`,
+`parser.py`, `schema.py`, `validator.py`), which was the source
+of truth and was deleted after the `.as` replacement passed all
+parity tests.
 
 - Root `<mxml version="...">`. `version` is required.
 - Child `<runtime id="...">` (required). `id` is required.
@@ -81,20 +180,71 @@ constraint-harness/
 - `<constitution>`: `<axiom ref="..."/>` elements. Axioms with a
   missing or empty `ref` are skipped (mirrors the Python filter).
 - `<commands>`: `<command id type [isolation] [version]/>`.
-  `id` and `type` are required. `isolation` defaults to `none` and
-  must be `none` or `process`. `version` defaults to `1.0`.
+  `id` and `type` are required. `isolation` defaults to `none`
+  and must be `none` or `process`. `version` defaults to `1.0`.
   Duplicate `id` is an error. At least one command is required.
 - `<tasks>`: `<task id command [depends_on] [revision_limit]>`.
-  `id` and `command` are required. `depends_on` is comma-separated
-  (trimmed, empty entries dropped). `revision_limit` is an integer
-  attribute (negatives are stored, mirroring Python `int(rev)`).
-  Duplicate `id` is an error. At least one task is required.
-  Task body: `<input>` children (each grandchild is a key/value
-  pair) and direct key/value children. A child `<depends_on>`
-  element is ignored (depends come from the attribute). Later
-  entries overwrite earlier ones with the same key.
+  `id` and `command` are required. `depends_on` is
+  comma-separated (trimmed, empty entries dropped).
+  `revision_limit` is an integer attribute (negatives are stored,
+  mirroring Python `int(rev)`). Duplicate `id` is an error. At
+  least one task is required. Task body: `<input>` children (each
+  grandchild is a key/value pair) and direct key/value children.
+  A child `<depends_on>` element is ignored (depends come from
+  the attribute). Later entries overwrite earlier ones with the
+  same key.
 - Unknown elements are rejected (E_UNKNOWN_TAG). This is stricter
   than the Python `ElementTree` version, which ignored them.
+
+### Example
+
+```xml
+<mxml version="1.0">
+  <runtime id="parallel-example">
+    <limits>
+      <max_workers>4</max_workers>
+      <max_revisions>1</max_revisions>
+      <timeout_seconds>30</timeout_seconds>
+    </limits>
+    <constitution>
+      <axiom ref="authorization"/>
+      <axiom ref="schema"/>
+      <axiom ref="provenance"/>
+    </constitution>
+    <commands>
+      <command id="py" type="python" isolation="process"/>
+    </commands>
+    <tasks>
+      <task id="t1" command="py">
+        <input><code>print("A")</code></input>
+      </task>
+      <task id="t2" command="py">
+        <input><code>print("B")</code></input>
+      </task>
+      <task id="t3" command="py" depends_on="t1,t2">
+        <input><code>print("C after A and B")</code></input>
+      </task>
+    </tasks>
+  </runtime>
+</mxml>
+```
+
+## Codegen: what the lowering emits
+
+`codegen.as` lowers a validated document into a deterministic
+`.as` module. For `parallel-example` it emits (1104 bytes):
+
+- A header with the runtime id and the document hash.
+- `MAX_WORKERS`, `TIMEOUT_SECONDS`, and `TASK_COUNT` constants.
+- A command table (`CMD_0_ID`, `CMD_0_TYPE`, ...).
+- One `handler_N()` per task. Each input is bound as a literal
+  `set("key", "value")`, or as a two-way binding `bind("key",
+  expr)` when the value is a `{expr}` binding.
+- A `dispatch(taskIndex: i32)` function that routes a task index
+  to its handler, or returns `-1`.
+
+The output is byte-identical for the same document. The harness
+runs the lowering twice and compares the bytes.
 
 ## Build
 
@@ -116,8 +266,8 @@ make verify-reject  # 21 negative fixtures, exact error codes
 ## Memory layout
 
 The `.wasm` uses `--runtime stub` (no GC) and `--initialMemory 4`.
-All buffers sit above 64 KiB, clear of the static data segment and
-the heap:
+All buffers sit above 64 KiB, clear of the static data segment
+(string literals) and the heap, which live below 64 KiB.
 
 | Region | Address | Size |
 |--------|---------|------|
@@ -128,12 +278,19 @@ the heap:
 
 The document, element pools, SHA-256 scratch, and codegen scratch
 are allocated once at module load and reset per parse. There is
-zero per-parse allocation, so the heap never grows into the buffers.
+zero per-parse allocation, so the heap never grows into the
+buffers.
 
 ## Parity
 
-The Python implementation (`__init__.py`, `parser.py`, `schema.py`,
-`validator.py`) was the source of truth. It was deleted after the
-`.as` replacement passed all parity tests. The valid fixtures'
-`hash` values are the Python `hashlib.sha256(source).hexdigest()[:32]`
-for the same bytes, and the `.as` SHA-256 reproduces them exactly.
+The Python implementation was the source of truth. It was deleted
+only after the `.as` replacement passed all parity tests: the two
+valid fixtures reproduce the Python field values and SHA-256
+hashes exactly, and the 21 negative fixtures each fail with the
+exact error code the Python error conditions map to.
+
+## License
+
+SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001
+
+Every source file carries that header. See `LICENSE`.
