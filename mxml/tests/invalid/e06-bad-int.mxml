@@ -1,0 +1,7 @@
+<mxml version="1.0">
+  <runtime id="x">
+    <limits><max_workers>abc</max_workers><max_revisions>0</max_revisions><timeout_seconds>5</timeout_seconds></limits>
+    <commands><command id="c" type="t"/></commands>
+    <tasks><task id="t1" command="c"/></tasks>
+  </runtime>
+</mxml>

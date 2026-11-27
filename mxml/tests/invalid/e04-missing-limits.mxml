@@ -1,0 +1,6 @@
+<mxml version="1.0">
+  <runtime id="x">
+    <commands><command id="c" type="t"/></commands>
+    <tasks><task id="t1" command="c"/></tasks>
+  </runtime>
+</mxml>

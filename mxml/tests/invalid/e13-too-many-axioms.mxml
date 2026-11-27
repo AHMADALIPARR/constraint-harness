@@ -1,0 +1,10 @@
+<mxml version="1.0">
+  <runtime id="x">
+    <limits><max_workers>1</max_workers><max_revisions>0</max_revisions><timeout_seconds>5</timeout_seconds></limits>
+    <constitution>
+      <axiom ref="a1"/><axiom ref="a2"/><axiom ref="a3"/><axiom ref="a4"/><axiom ref="a5"/><axiom ref="a6"/><axiom ref="a7"/><axiom ref="a8"/><axiom ref="a9"/><axiom ref="a10"/><axiom ref="a11"/><axiom ref="a12"/><axiom ref="a13"/><axiom ref="a14"/><axiom ref="a15"/><axiom ref="a16"/><axiom ref="a17"/>
+    </constitution>
+    <commands><command id="c" type="t"/></commands>
+    <tasks><task id="t1" command="c"/></tasks>
+  </runtime>
+</mxml>
