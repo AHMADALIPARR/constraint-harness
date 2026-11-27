@@ -270,19 +270,42 @@ parity tests.
 The output is byte-identical for the same document. The harness
 runs the lowering twice and compares the bytes.
 
-## Build
+## Toolchain
 
-The toolchain is `asc` (AssemblyScript 0.27.30). It is installed
-once into a scratch deps dir OUTSIDE this repo
-(`~/workspace/.tools/mxml-asc`), mirroring the wasm-agpl pattern.
-The repo itself has no `package.json`, no `node_modules`, no
-lockfiles, and no CI YAML. The `.as` sources are staged as `.ts`
-in `build/stage/` because `asc` appends `.ts` to its entry file;
-no `.ts` file is ever committed.
+- **Declarative-to-Imperative Lowering:** MXML contracts
+  (`<constitution>`, `<commands>`, `<tasks>`, `<max_tasks>`,
+  `<max_tool_calls>`) are parsed, validated (E_UNKNOWN_TAG,
+  duplicate IDs, bounds), and lowered into typed AssemblyScript
+  (.as) structures staged as .ts for asc
+  (`~/workspace/.tools/mxml-asc`) to compile into
+  `build/mxml.wasm` with `--runtime stub` and `--initialMemory
+  4` — no runtime XML interpretation or GC.
+- **Explicit State & Constraint Propagation:** Instead of implicit
+  UI/Flex data binding, parsed fields (RuntimeConfig, Limits,
+  CommandDecl, TaskDecl) and `depends_on` / `revision_limit` /
+  key-value entries map into deterministic linear-memory buffers
+  above 64 KiB with explicit error codes.
+- **Compile-Time & Runtime Hook Wiring:** Validation, ordering,
+  and command/task dispatch live in explicit .as modules
+  (schema.as, parser.as, validator.as, codegen.as, runtime.as)
+  driven by Makefile targets (make build, make test,
+  make verify-reject) rather than browser events or script tags.
+- **Typed Contract Extension:** New contract elements and rules
+  are added as strongly typed .as structures and explicit
+  parser/validator checks under SL-AGPL3-001 — failing fast on
+  unknown or malformed tags rather than silently tolerating them.
+
+`asc` (AssemblyScript 0.27.30) is installed once into a scratch
+deps dir OUTSIDE this repo (`~/workspace/.tools/mxml-asc`),
+mirroring the wasm-agpl pattern. The repo itself has no
+`package.json`, no `node_modules`, no lockfiles, and no CI YAML.
+The `.as` sources are staged as `.ts` in `build/stage/` because
+`asc` appends `.ts` to its entry file; no `.ts` file is ever
+committed.
 
 ```
 cd mxml
-make build          # compile .as -> build/mxml.wasm
+make build          # compile .as -> build/mxml.wasm + build/mxml.wat
 make test           # valid fixtures, parity vs the Python baseline
 make verify-reject  # 21 negative fixtures, exact error codes
 ```
