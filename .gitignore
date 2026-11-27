@@ -1,3 +1,5 @@
 # Copyright (C) 2026 AHMADALIPARR
 # SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001
-mxml/build/
+# Only the staged .ts scratch is ignored. build/mxml.wasm and
+# build/mxml.wat are committed build outputs.
+mxml/build/stage/

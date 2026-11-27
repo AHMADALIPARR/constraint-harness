@@ -17,6 +17,7 @@ SRC := runtime.as schema.as parser.as validator.as codegen.as
 BUILD_DIR := build
 STAGE_DIR := $(BUILD_DIR)/stage
 WASM := $(BUILD_DIR)/mxml.wasm
+WAT := $(BUILD_DIR)/mxml.wat
 
 .PHONY: build test verify-reject clean toolchain
 
@@ -30,14 +31,17 @@ toolchain:
 	fi
 	@$(ASC) --version
 
-# Stage the .as sources as .ts (asc entry-file rule) and compile to .wasm.
+# Stage the .as sources as .ts (asc entry-file rule) and compile to .wasm
+# plus its .wat text form. The .wasm and .wat are committed build outputs;
+# the staged .ts files in build/stage/ are scratch and never committed.
 build: toolchain
 	@mkdir -p "$(STAGE_DIR)"
 	@for f in $(SRC); do cp "$$f" "$(STAGE_DIR)/$${f%.as}.ts"; done
 	@$(ASC) "$(STAGE_DIR)/runtime.ts" \
 	  --outFile "$(WASM)" \
+	  --textFile "$(WAT)" \
 	  --target release --runtime stub --optimize --initialMemory 4
-	@echo "build: $(WASM) ($$(stat -c%s $(WASM)) bytes)"
+	@echo "build: $(WASM) ($$(stat -c%s $(WASM)) bytes), $(WAT) ($$(stat -c%s $(WAT)) bytes)"
 
 # Run the valid fixtures and verify parity with the Python baseline.
 test: build

@@ -59,8 +59,14 @@ flowchart LR
 constraint-harness/
   LICENSE                 SL-AGPL3-001 license identifier.
   README.md               This file.
-  .gitignore              mxml/build/ (generated, never committed).
+  .gitignore              mxml/build/stage/ only (staged .ts scratch).
+                          build/mxml.wasm and build/mxml.wat are
+                          committed build outputs.
   mxml/
+    build/
+      mxml.wasm           Compiled WebAssembly binary (committed).
+      mxml.wat            WebAssembly text form of the same module
+                          (committed, human-readable).
     schema.as             Strongly typed document model:
                           MXMLDocument, RuntimeConfig, Limits,
                           CommandDecl, TaskDecl. Fixed-size static
@@ -130,6 +136,24 @@ Verified by real runs (not simulated). Reproduce with
 The hashes match the Python `hashlib.sha256(source).hexdigest()[:32]`
 for the same bytes exactly. The `.as` SHA-256 reproduces the
 Python baseline bit for bit.
+
+## Compiled output
+
+The compiled module is committed, so the pipeline can be used
+without building. `mxml/build/mxml.wasm` is the binary and
+`mxml/build/mxml.wat` is the same module in WebAssembly text
+form, readable without a disassembler.
+
+To run a document against the committed binary:
+
+```
+cd mxml
+node tests/run.js --wasm build/mxml.wasm --fixtures tests/valid
+```
+
+Rebuild both outputs from source with `make build`. The staged
+`.ts` files under `build/stage/` are scratch and are never
+committed.
 
 ## Error codes
 
