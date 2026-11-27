@@ -1,0 +1,262 @@
+# Copyright (C) 2026 AHMADALIPARR
+# SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001
+# MXML grammar, in EBNF. Grounded in mxml/parser.as: the parser is the
+# authority; this file documents what it accepts. Every deviation the
+# parser enforces (no prolog, no processing instructions, comments
+# skipped, strict element order inside <runtime> only by presence,
+# duplicate limits fields rejected, unknown tags rejected) is written
+# here as a rule, not as a comment.
+
+# ---------------------------------------------------------------------------
+# Document
+# ---------------------------------------------------------------------------
+
+document       ::= mxml-element
+
+# No XML declaration, no prolog: a document starting with "<?xml" is
+# rejected with E_XML. No processing instructions anywhere: "<?" is
+# rejected with E_XML wherever it appears.
+
+mxml-element   ::= "<mxml" ws version-attr ws* ">"
+                   ws* runtime-element ws*
+                   "</mxml>" ws*
+
+version-attr   ::= "version" ws* "=" ws* quoted-string
+
+runtime-element ::= "<runtime" ws runtime-id-attr ws* ">"
+                    ws* runtime-children ws*
+                    "</runtime>"
+
+runtime-id-attr ::= "id" ws* "=" ws* quoted-string
+
+# <runtime> children: each at most once, in any order. <limits>,
+# <commands> and <tasks> are required; <constitution> is optional.
+# A missing required child is E_MISSING_CHILD. An unknown child is
+# E_UNKNOWN_TAG. A repeated child is E_XML.
+
+runtime-children ::= limits-element constitution-element?
+                     commands-element tasks-element
+                   | limits-element constitution-element?
+                     tasks-element commands-element
+                   | limits-element commands-element
+                     constitution-element? tasks-element
+                   | limits-element commands-element
+                     tasks-element constitution-element?
+                   | limits-element tasks-element
+                     constitution-element? commands-element
+                   | limits-element tasks-element
+                     commands-element constitution-element?
+                   | commands-element limits-element
+                     constitution-element? tasks-element
+                   | commands-element limits-element
+                     tasks-element constitution-element?
+                   | commands-element tasks-element
+                     constitution-element? limits-element
+                   | commands-element tasks-element
+                     limits-element constitution-element?
+                   | tasks-element limits-element
+                     constitution-element? commands-element
+                   | tasks-element limits-element
+                     commands-element constitution-element?
+                   | tasks-element commands-element
+                     constitution-element? limits-element
+                   | tasks-element commands-element
+                     limits-element constitution-element?
+                   | constitution-element? limits-element
+                     commands-element tasks-element
+                   | constitution-element? limits-element
+                     tasks-element commands-element
+                   | constitution-element? commands-element
+                     limits-element tasks-element
+                   | constitution-element? commands-element
+                     tasks-element limits-element
+                   | constitution-element? tasks-element
+                     limits-element commands-element
+                   | constitution-element? tasks-element
+                     commands-element limits-element
+
+# ---------------------------------------------------------------------------
+# Limits
+# ---------------------------------------------------------------------------
+
+limits-element ::= "<limits>" ws* limits-children ws* "</limits>"
+
+# Each limits field at most once, in any order. <max_workers>,
+# <max_revisions> and <timeout_seconds> are required; <max_tasks>
+# defaults to 256 and <max_tool_calls> defaults to 64 when absent.
+# A repeated field is E_XML. A missing required field is
+# E_MISSING_CHILD. A limit field is never self-closing: "<max_workers/>"
+# is E_XML. The text content is a checked integer (see integer below).
+
+limits-children ::= limits-field (ws* limits-field)*
+limits-field   ::= max-workers | max-revisions | timeout-seconds
+                 | max-tasks | max-tool-calls
+
+max-workers    ::= "<max_workers>" ws* integer ws* "</max_workers>"
+max-revisions  ::= "<max_revisions>" ws* integer ws* "</max_revisions>"
+timeout-seconds ::= "<timeout_seconds>" ws* integer ws* "</timeout_seconds>"
+max-tasks      ::= "<max_tasks>" ws* integer ws* "</max_tasks>"
+max-tool-calls ::= "<max_tool_calls>" ws* integer ws* "</max_tool_calls>"
+
+# ---------------------------------------------------------------------------
+# Constitution
+# ---------------------------------------------------------------------------
+
+constitution-element ::= "<constitution>" ws*
+                         axiom-element*
+                         ws* "</constitution>"
+
+# An <axiom> with a missing or empty ref is skipped (it contributes no
+# axiom). A non-self-closing <axiom> must close immediately: it has no
+# content model. More than 16 axioms is E_BOUNDS.
+
+axiom-element  ::= "<axiom" ws ref-attr ws* "/>"
+                 | "<axiom" ws ref-attr ws* ">" ws* "</axiom>"
+                 | "<axiom" ws* "/>"
+                 | "<axiom" ws* ">" ws* "</axiom>"
+
+ref-attr       ::= "ref" ws* "=" ws* quoted-string
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+commands-element ::= "<commands>" ws* command-element+ ws* "</commands>"
+
+# At least one <command> is required (an empty <commands> is
+# E_NO_COMMAND). id and type are required attributes. isolation
+# defaults to "none" and must be "none" or "process" (anything else
+# is E_BAD_ISOLATION). version defaults to "1.0". A duplicate id is
+# E_DUP_CMD_ID. A <command> has no content model: it is self-closing,
+# or an open tag closed immediately.
+
+command-element ::= "<command" ws command-attrs ws* "/>"
+                  | "<command" ws command-attrs ws* ">" ws* "</command>"
+
+command-attrs  ::= id-attr ws+ type-attr
+                   (ws+ isolation-attr)? (ws+ version-attr2)?
+                 | id-attr ws+ type-attr
+                   (ws+ version-attr2)? (ws+ isolation-attr)?
+                 | type-attr ws+ id-attr
+                   (ws+ isolation-attr)? (ws+ version-attr2)?
+                 | type-attr ws+ id-attr
+                   (ws+ version-attr2)? (ws+ isolation-attr)?
+
+id-attr        ::= "id" ws* "=" ws* quoted-string
+type-attr      ::= "type" ws* "=" ws* quoted-string
+isolation-attr ::= "isolation" ws* "=" ws* quoted-string
+version-attr2  ::= "version" ws* "=" ws* quoted-string
+
+# ---------------------------------------------------------------------------
+# Tasks
+# ---------------------------------------------------------------------------
+
+tasks-element  ::= "<tasks>" ws* task-element+ ws* "</tasks>"
+
+# At least one <task> is required (an empty <tasks> is E_NO_TASK).
+# id and command are required attributes. depends_on is a
+# comma-separated list of task ids (trimmed, empty entries dropped).
+# revision_limit is an integer attribute; a negative value is stored
+# (it is not rejected at parse time). A duplicate id is E_DUP_TASK_ID.
+
+task-element   ::= "<task" ws task-attrs ws* ">"
+                   ws* task-children ws*
+                   "</task>"
+                 | "<task" ws task-attrs ws* "/>"
+
+task-attrs     ::= id-attr ws+ command-attr
+                   (ws+ depends-on-attr)? (ws+ revision-limit-attr)?
+                 | id-attr ws+ command-attr
+                   (ws+ revision-limit-attr)? (ws+ depends-on-attr)?
+                 | command-attr ws+ id-attr
+                   (ws+ depends-on-attr)? (ws+ revision-limit-attr)?
+                 | command-attr ws+ id-attr
+                   (ws+ revision-limit-attr)? (ws+ depends-on-attr)?
+
+command-attr   ::= "command" ws* "=" ws* quoted-string
+depends-on-attr ::= "depends_on" ws* "=" ws* quoted-string
+revision-limit-attr ::= "revision_limit" ws* "=" ws* quoted-string
+
+# Task body: <input> children (each grandchild is a key/value pair)
+# and direct key/value children. A child <depends_on> element is
+# ignored (dependencies come from the attribute only). Later entries
+# overwrite earlier ones with the same key. A key/value child is an
+# element whose text content is the value; its value may be a plain
+# literal or a {expr} binding (see expressions below).
+
+task-children  ::= task-child*
+task-child     ::= input-element | depends-on-element | kv-element
+
+input-element  ::= "<input>" ws* kv-element* ws* "</input>"
+depends-on-element ::= "<depends_on>" ws* text ws* "</depends_on>"
+kv-element     ::= "<" name ">" ws* value ws* "</" name ">"
+
+# ---------------------------------------------------------------------------
+# Expressions ({expr} bindings)
+# ---------------------------------------------------------------------------
+
+# A binding value is "{expr}": braces around a typed expression.
+# The expression grammar is in mxml/expressions.as. Precedence,
+# lowest to highest: or, and, equality, relational, additive,
+# multiplicative, unary, primary. Types are INT, STR, BOOL.
+# Arithmetic requires INT; comparison requires matching types;
+# logic requires BOOL. A type error is E_EXPR. An integer literal
+# above the i32 range is E_INT_OVERFLOW. A string literal is
+# double-quoted and rejects backslash escapes (E_EXPR).
+
+binding        ::= "{" ws* expr ws* "}"
+
+expr           ::= or-expr
+or-expr        ::= and-expr (ws* "||" ws* and-expr)*
+and-expr       ::= eq-expr (ws* "&&" ws* eq-expr)*
+eq-expr        ::= rel-expr (ws* ("==" | "!=") ws* rel-expr)*
+rel-expr       ::= add-expr (ws* ("<" | ">" | "<=" | ">=") ws* add-expr)*
+add-expr       ::= mul-expr (ws* ("+" | "-") ws* mul-expr)*
+mul-expr       ::= unary-expr (ws* ("*" | "/" | "%") ws* unary-expr)*
+unary-expr     ::= ("!" | "-") ws* unary-expr | primary
+primary        ::= integer | string-literal | boolean | identifier
+                 | "(" ws* expr ws* ")"
+
+boolean        ::= "true" | "false"
+identifier     ::= ident-start (ident-char | ".")*
+ident-start    ::= [A-Za-z_]
+ident-char     ::= [A-Za-z0-9_]
+
+# ---------------------------------------------------------------------------
+# Lexical rules
+# ---------------------------------------------------------------------------
+
+# Names: XML names as the parser accepts them (letters, digits, "_",
+# "-", ".", ":" after the first character; the first character is a
+# letter, "_" or ":").
+
+name           ::= name-start name-char*
+name-start     ::= [A-Za-z_:]
+name-char      ::= [A-Za-z0-9_.:-]
+
+# Attribute values: double or single quotes. The five predefined
+# entities (&amp; &lt; &gt; &quot; &apos;) and numeric character
+# references (&#...; and &#x...;) are decoded. An unterminated value
+# or an unknown entity is E_XML.
+
+quoted-string  ::= '"' attr-chars '"' | "'" attr-chars "'"
+attr-chars     ::= (attr-char | entity-ref | char-ref)*
+attr-char      ::= [^<>&"']   # and not the enclosing quote
+entity-ref     ::= "&amp;" | "&lt;" | "&gt;" | "&quot;" | "&apos;"
+char-ref       ::= "&#" [0-9]+ ";" | "&#x" [0-9A-Fa-f]+ ";"
+
+# Integers: an optional leading "-" followed by digits. Checked in
+# i64: a magnitude above 2147483647 (2147483648 for negatives, so
+# -2147483648 is valid) fails with E_INT_OVERFLOW instead of
+# wrapping. A missing or non-numeric value is E_BAD_INT. A negative
+# value where a non-negative value is required is E_NEG_INT.
+
+integer        ::= "-"? [0-9]+
+
+# Comments "<!-- ... -->" are skipped wherever whitespace is allowed.
+# Text content: the parser reads raw bytes up to the next "<" and
+# trims surrounding whitespace for integer and key/value text.
+
+text           ::= [^<]*
+value          ::= text | binding
+ws             ::= " " | "\t" | "\n" | "\r"

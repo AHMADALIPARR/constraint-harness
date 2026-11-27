@@ -6,7 +6,7 @@
 
 import {
   E_OK, E_MAX_WORKERS, E_TIMEOUT, E_TOO_MANY_TASKS, E_UNKNOWN_COMMAND,
-  E_SELF_DEP, E_CYCLE, MAX_TASKS,
+  E_SELF_DEP, E_CYCLE, E_UNKNOWN_DEP, MAX_TASKS,
   MXMLDocument, TaskDecl
 } from "./schema";
 import { sliceEq } from "./parser";
@@ -36,13 +36,15 @@ function findCommandIndex(doc: MXMLDocument, idOff: i32, idLen: i32): i32 {
 
 function dfs(doc: MXMLDocument, idx: i32): bool {
   // Returns false when a cycle is found (cycleNode is set).
+  // All dependency targets are guaranteed to resolve by the strict
+  // resolution check in validateMXML, so depIdx is never -1 here.
   if (visiting[idx]) { cycleNode = idx; return false; }
   if (visited[idx]) return true;
   visiting[idx] = true;
   let t: TaskDecl = doc.runtime.tasks[idx];
   for (let d: i32 = 0; d < t.depCount; d++) {
     let depIdx: i32 = findTaskIndex(doc, t.depOff[d], t.depLen[d]);
-    if (depIdx < 0) continue; // unknown dep target: leaf (mirrors Python graph.get)
+    if (depIdx < 0) continue; // defensive: unreachable after strict resolution
     if (!dfs(doc, depIdx)) return false;
   }
   visiting[idx] = false;
@@ -67,6 +69,16 @@ export function validateMXML(doc: MXMLDocument): i32 {
     let t: TaskDecl = rt.tasks[i];
     for (let d: i32 = 0; d < t.depCount; d++) {
       if (sliceEq(t.idOff, t.idLen, t.depOff[d], t.depLen[d])) return E_SELF_DEP;
+    }
+  }
+  // Strict dependency resolution (v2): every depends_on target must name
+  // an existing task. The Python baseline treated unknown targets as
+  // leaves (graph.get); that is superseded here — an unresolved reference
+  // is a contract error, not a leaf.
+  for (let i: i32 = 0; i < rt.taskCount; i++) {
+    let t: TaskDecl = rt.tasks[i];
+    for (let d: i32 = 0; d < t.depCount; d++) {
+      if (findTaskIndex(doc, t.depOff[d], t.depLen[d]) < 0) return E_UNKNOWN_DEP;
     }
   }
   // Cycle detection (DFS over the dependency graph).

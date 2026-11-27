@@ -13,7 +13,7 @@ ASC ?= $(ASC_DEPS)/node_modules/.bin/asc
 ASC_VERSION ?= 0.27.30
 NODE ?= node
 
-SRC := runtime.as schema.as parser.as validator.as codegen.as
+SRC := runtime.as schema.as parser.as validator.as codegen.as ir.as expressions.as diagnostics.as
 BUILD_DIR := build
 STAGE_DIR := $(BUILD_DIR)/stage
 WASM := $(BUILD_DIR)/mxml.wasm

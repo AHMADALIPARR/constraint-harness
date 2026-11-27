@@ -9,7 +9,7 @@ import {
   E_OK, E_XML, E_WRONG_ROOT, E_MISSING_VERSION, E_MISSING_CHILD,
   E_MISSING_ATTR, E_BAD_INT, E_NEG_INT, E_DUP_CMD_ID, E_DUP_TASK_ID,
   E_BAD_ISOLATION, E_NO_COMMAND, E_NO_TASK, E_BOUNDS, E_UNKNOWN_TAG,
-  E_BAD_REVISION,
+  E_BAD_REVISION, E_INT_OVERFLOW,
   MAX_COMMANDS, MAX_TASKS, MAX_AXIOMS, MAX_DEPS, MAX_INPUTS, MAX_INPUT_LEN,
   INPUT_PTR, POOL_PTR, POOL_SIZE, RESULT_PTR,
   RES_STATUS, RES_OFFSET, RES_CMD_COUNT, RES_TASK_COUNT, RES_AXIOM_COUNT,
@@ -437,24 +437,32 @@ function parseText(): bool {
 // ---------------------------------------------------------------------------
 // Integer parsing that allows a leading '-' (for revision_limit, where the
 // Python does int(rev) with no sign check). Empty or non-digit -> E_BAD_INT.
+// Checked arithmetic: a magnitude above the i32 range fails E_INT_OVERFLOW
+// instead of wrapping silently (AssemblyScript i32 arithmetic wraps).
 function parseIntAllowNeg(off: i32, len: i32): i32 {
   if (len == 0) { fail(E_BAD_INT, pos); return 0; }
   let i: i32 = 0;
   let neg: bool = false;
   if (load<u8>(POOL_PTR + off) == 45) { neg = true; i = 1; if (len == 1) { fail(E_BAD_INT, pos); return 0; } }
-  let v: i32 = 0;
+  // Magnitude limit: 2147483648 for negatives (-2147483648 is valid i32),
+  // 2147483647 for non-negatives.
+  let limit: i64 = neg ? 2147483648 : 2147483647;
+  let v: i64 = 0;
   while (i < len) {
     let b: u8 = load<u8>(POOL_PTR + off + i);
     if (!isDigit(b)) { fail(E_BAD_INT, pos); return 0; }
-    v = v * 10 + (b - 48);
+    let d: i64 = b - 48;
+    if (v > (limit - d) / 10) { fail(E_INT_OVERFLOW, pos); return 0; }
+    v = v * 10 + d;
     i++;
   }
-  return neg ? -v : v;
+  return i32(neg ? -v : v);
 }
 
 // Integer parsing from a pool slice (already trimmed). Mirrors _parse_int:
 // optional leading '-', then digits. Empty -> E_BAD_INT, non-digit ->
-// E_BAD_INT, negative -> E_NEG_INT.
+// E_BAD_INT, negative -> E_NEG_INT. Checked arithmetic: a magnitude above
+// the i32 range fails E_INT_OVERFLOW instead of wrapping silently.
 // ---------------------------------------------------------------------------
 function parseIntSlice(off: i32, len: i32): i32 {
   // Returns the value, or -1 and sets errCode on failure. Uses intOut.
@@ -462,11 +470,16 @@ function parseIntSlice(off: i32, len: i32): i32 {
   let i: i32 = 0;
   let neg: bool = false;
   if (load<u8>(POOL_PTR + off) == 45) { neg = true; i = 1; if (len == 1) { fail(E_BAD_INT, pos); return -1; } }
-  let v: i32 = 0;
+  // Magnitude limit: 2147483648 for negatives (so -2147483648 reports
+  // E_NEG_INT, matching Python), 2147483647 for non-negatives.
+  let limit: i64 = neg ? 2147483648 : 2147483647;
+  let v: i64 = 0;
   while (i < len) {
     let b: u8 = load<u8>(POOL_PTR + off + i);
     if (!isDigit(b)) { fail(E_BAD_INT, pos); return -1; }
-    v = v * 10 + (b - 48);
+    let d: i64 = b - 48;
+    if (v > (limit - d) / 10) { fail(E_INT_OVERFLOW, pos); return -1; }
+    v = v * 10 + d;
     i++;
   }
   if (neg) {
@@ -474,7 +487,7 @@ function parseIntSlice(off: i32, len: i32): i32 {
     fail(E_NEG_INT, pos);
     return -1;
   }
-  return v;
+  return i32(v);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 AHMADALIPARR
+     SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001 -->
+<dependencies xmlns="urn:as3:ir:dependencies" version="1.0">
+  <package name="com.example">
+    <import qname="flash.display.Sprite"/>
+    <import qname="flash.display.Stage"/>
+    <import qname="flash.events.Event"/>
+    <import qname="flash.events.EventDispatcher"/>
+  </package>
+
+  <dependency from="com.example.Main" to="com.example.Entity" kind="extends"/>
+  <dependency from="com.example.Player" to="com.example.Entity" kind="extends"/>
+  <dependency from="com.example.Main" to="com.example.IUpdatable" kind="implements"/>
+  <dependency from="com.example.Factory" to="com.example.Entity" kind="creates"/>
+  <dependency from="com.example.Factory" to="com.example.Player" kind="creates"/>
+  <dependency from="com.example.Main" to="flash.display.Stage" kind="uses"/>
+  <dependency from="com.example.Main" to="flash.events.Event" kind="uses"/>
+</dependencies>

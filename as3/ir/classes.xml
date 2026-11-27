@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 AHMADALIPARR
+     SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001 -->
+<classes xmlns="urn:as3:ir:classes" version="1.0">
+  <class id="c001" name="Main" qname="com.example.Main" base="flash.display.Sprite" isDynamic="false" isFinal="false">
+    <interfaces>
+      <interface qname="com.example.IUpdatable"/>
+    </interfaces>
+    <fields>
+      <field name="stage" type="flash.display.Stage" visibility="private" static="false"/>
+      <field name="alive" type="Boolean" visibility="protected" static="false" initial="true"/>
+      <field name="VERSION" type="String" visibility="public" static="true" initial="'1.0.0'"/>
+    </fields>
+    <methods>
+      <method ref="f001"/>
+      <method ref="f002"/>
+      <method ref="f003"/>
+      <method ref="f004"/>
+    </methods>
+    <constructor ref="f001"/>
+  </class>
+
+  <class id="c002" name="Entity" qname="com.example.Entity" base="Object" isDynamic="false" isFinal="false">
+    <fields>
+      <field name="x" type="Number" visibility="public" static="false" initial="0"/>
+      <field name="y" type="Number" visibility="public" static="false" initial="0"/>
+    </fields>
+    <methods/>
+  </class>
+
+  <class id="c003" name="Player" qname="com.example.Player" base="com.example.Entity" isDynamic="false" isFinal="true">
+    <fields>
+      <field name="score" type="int" visibility="public" static="false" initial="0"/>
+    </fields>
+    <methods/>
+  </class>
+
+  <class id="c004" name="Factory" qname="com.example.Factory" base="Object" isDynamic="false" isFinal="true">
+    <methods>
+      <method ref="f005"/>
+    </methods>
+  </class>
+</classes>

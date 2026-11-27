@@ -8,10 +8,12 @@
 // Deterministic: the same document always produces the same bytes.
 
 import {
+  E_OK, E_EXPR,
   CODEGEN_PTR, POOL_PTR,
   MXMLDocument, TaskDecl
 } from "./schema";
 import { sliceEqStr } from "./parser";
+import { compileExpr } from "./expressions";
 
 // ---------------------------------------------------------------------------
 // Codegen output buffer (bump allocator over CODEGEN_PTR).
@@ -19,6 +21,10 @@ import { sliceEqStr } from "./parser";
 let cgPos: i32 = 0;
 const CG_MAX: i32 = 16384;
 let cgDigits: Array<u8> = new Array<u8>(12);
+// Last codegen error (E_OK, E_EXPR, E_INT_OVERFLOW, or -1 for overflow).
+let cgErr: i32 = E_OK;
+
+export function getCodegenError(): i32 { return cgErr; }
 
 function cgByte(b: u8): bool {
   if (cgPos >= CG_MAX) return false;
@@ -92,10 +98,12 @@ function isBinding(off: i32, len: i32): bool {
 
 // ---------------------------------------------------------------------------
 // Main entry: lower the document. Returns the output byte length, or -1 on
-// buffer overflow.
+// failure (buffer overflow, or a malformed binding expression — see
+// getCodegenError for the code: E_EXPR / E_INT_OVERFLOW).
 // ---------------------------------------------------------------------------
 export function codegenMXML(doc: MXMLDocument): i32 {
   cgPos = 0;
+  cgErr = E_OK;
   let rt = doc.runtime;
   // Header.
   if (!cgStr("// Copyright (C) 2026 AHMADALIPARR\n")) return -1;
@@ -153,6 +161,10 @@ export function codegenMXML(doc: MXMLDocument): i32 {
       let vOff: i32 = t.inputValOff[k];
       let vLen: i32 = t.inputValLen[k];
       if (isBinding(vOff, vLen)) {
+        // Validate and type-check the inner expression (without the
+        // braces). A malformed expression is E_EXPR, not a silent bind.
+        let exprCode: i32 = compileExpr(vOff + 1, vLen - 2);
+        if (exprCode != E_OK) { cgErr = exprCode; return -1; }
         if (!cgStr("  bind(\"")) return -1;
         if (!cgEscapedSlice(kOff, kLen)) return -1;
         if (!cgStr("\", ")) return -1;

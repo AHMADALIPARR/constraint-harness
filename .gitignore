@@ -3,3 +3,9 @@
 # Only the staged .ts scratch is ignored. build/mxml.wasm and
 # build/mxml.wat are committed build outputs.
 mxml/build/stage/
+vm/build/stage/
+as3/build/
+# Lean build artifacts (formal/ is a self-contained Lean project).
+formal/.lake/
+# Generated AS3 transform outputs (reproducible via make in as3/).
+as3/build/

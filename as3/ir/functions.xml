@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 AHMADALIPARR
+     SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001 -->
+<!-- AS3 Function IR – canonical intermediate representation -->
+<functions xmlns="urn:as3:ir:functions" version="1.0">
+  <function id="f001" name="init" qname="com.example.Main::init" visibility="public" static="false">
+    <params>
+      <param name="stage" type="flash.display.Stage" optional="false"/>
+    </params>
+    <return type="void"/>
+    <body>
+      <call target="super" method="init"/>
+      <assign target="this.stage" value="$stage"/>
+      <call target="this" method="setupListeners"/>
+    </body>
+    <annotations>
+      <annotation name="Frame" value="1"/>
+    </annotations>
+  </function>
+
+  <function id="f002" name="setupListeners" qname="com.example.Main::setupListeners" visibility="private" static="false">
+    <params/>
+    <return type="void"/>
+    <body>
+      <call target="stage" method="addEventListener">
+        <arg value="Event.ENTER_FRAME"/>
+        <arg value="this.onEnterFrame"/>
+      </call>
+    </body>
+  </function>
+
+  <function id="f003" name="onEnterFrame" qname="com.example.Main::onEnterFrame" visibility="private" static="false">
+    <params>
+      <param name="e" type="flash.events.Event" optional="false"/>
+    </params>
+    <return type="void"/>
+    <body>
+      <call target="this" method="update"/>
+      <call target="this" method="render"/>
+    </body>
+  </function>
+
+  <function id="f004" name="update" qname="com.example.Main::update" visibility="protected" static="false">
+    <params/>
+    <return type="void"/>
+    <body>
+      <assert condition="this.alive == true" message="Entity must be alive"/>
+    </body>
+  </function>
+
+  <function id="f005" name="factory" qname="com.example.Factory::create" visibility="public" static="true">
+    <params>
+      <param name="type" type="String" optional="false"/>
+      <param name="opts" type="Object" optional="true" default="null"/>
+    </params>
+    <return type="com.example.Entity"/>
+    <body>
+      <switch on="$type">
+        <case value="Player" result="new Player($opts)"/>
+        <case value="Enemy" result="new Enemy($opts)"/>
+        <default result="null"/>
+      </switch>
+    </body>
+  </function>
+</functions>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 AHMADALIPARR
+     SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001 -->
+<assertions xmlns="urn:as3:ir:assertions" version="1.0">
+  <assertion id="a001" function="f004" severity="error">
+    <condition>this.alive == true</condition>
+    <message>Entity must be alive</message>
+    <location line="42" column="8"/>
+  </assertion>
+
+  <assertion id="a002" function="f001" severity="warning">
+    <condition>stage != null</condition>
+    <message>Stage reference should not be null at init</message>
+    <location line="15" column="4"/>
+  </assertion>
+
+  <assertion id="a003" function="f005" severity="error">
+    <condition>type != null &amp;&amp; type.length &gt; 0</condition>
+    <message>Factory type argument is required</message>
+    <location line="8" column="12"/>
+  </assertion>
+</assertions>

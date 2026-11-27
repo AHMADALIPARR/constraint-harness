@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 AHMADALIPARR
+     SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001 -->
+<assets xmlns="urn:as3:ir:assets" version="1.0">
+  <asset id="asset001" type="Bitmap" name="logo" path="assets/logo.png" linkage="LogoSymbol">
+    <metadata width="128" height="64" format="png"/>
+  </asset>
+
+  <asset id="asset002" type="Sound" name="click" path="assets/click.mp3" linkage="ClickSound">
+    <metadata duration="0.3" bitrate="128"/>
+  </asset>
+
+  <asset id="asset003" type="MovieClip" name="playerAnim" path="assets/player.swf" linkage="PlayerAnim">
+    <metadata frames="24" fps="30"/>
+  </asset>
+
+  <embed class="com.example.Main" asset="asset001" property="logo"/>
+  <embed class="com.example.Main" asset="asset002" property="sfxClick"/>
+</assets>

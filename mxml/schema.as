@@ -6,6 +6,7 @@
 
 // ---------------------------------------------------------------------------
 // Error codes. 0 is success. Parse errors are 1-15, validation errors 16-21.
+// Hardening / IR / VM errors are 22-29.
 // ---------------------------------------------------------------------------
 export const E_OK: i32 = 0;
 export const E_XML: i32 = 1;            // malformed XML (bad tag, unclosed, mismatched)
@@ -29,6 +30,14 @@ export const E_TOO_MANY_TASKS: i32 = 18; // task count exceeds max_tasks
 export const E_UNKNOWN_COMMAND: i32 = 19; // task references unknown command
 export const E_SELF_DEP: i32 = 20;      // task has self-dependency
 export const E_CYCLE: i32 = 21;         // dependency cycle
+export const E_UNKNOWN_DEP: i32 = 22;   // task depends on an unknown task id (v2: strict resolution)
+export const E_INT_OVERFLOW: i32 = 23;  // integer literal overflows i32
+export const E_EXPR: i32 = 24;          // malformed binding expression
+export const E_BUDGET: i32 = 25;        // resource budget exceeded
+export const E_IR: i32 = 26;            // IR validation error
+export const E_VM: i32 = 27;            // VM execution error
+export const E_STATE: i32 = 28;         // invalid state transition
+export const E_REPLAY: i32 = 29;        // replay mismatch (ledger divergence)
 
 // ---------------------------------------------------------------------------
 // Fixed bounds. Exceeding any bound is E_BOUNDS, never silent truncation.
@@ -49,6 +58,11 @@ export const MAX_INPUT_LEN: i32 = 32768;
 export const RESULT_PTR: i32 = 69632;
 export const INPUT_PTR: i32 = 73728;
 export const CODEGEN_PTR: i32 = 106496;
+// IR blob: emitIR writes the compiled instruction stream here. The blob is
+// self-contained (header + instructions + string pool) and is the ABI the
+// VM consumes. IR_MAX_SIZE bounds it; exceeding it is E_IR.
+export const IR_PTR: i32 = 122880;
+export const IR_MAX_SIZE: i32 = 32768;
 
 // Decoded string pool: fixed buffer for attribute values and text content.
 // POOL_PTR is the pool base; POOL_SIZE bounds it. Exceeding it is E_BOUNDS.

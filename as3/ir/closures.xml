@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 AHMADALIPARR
+     SPDX-License-Identifier: LicenseRef-Sovereign-Leviathan-SL-AGPL3-001 -->
+<closures xmlns="urn:as3:ir:closures" version="1.0">
+  <closure id="cl001" parent="f003" name="anon_enterFrame_helper">
+    <captured>
+      <var name="this" type="com.example.Main"/>
+      <var name="e" type="flash.events.Event"/>
+    </captured>
+    <body>
+      <call target="this" method="update"/>
+    </body>
+  </closure>
+
+  <closure id="cl002" parent="f005" name="anon_factory_map">
+    <captured>
+      <var name="type" type="String"/>
+      <var name="opts" type="Object"/>
+    </captured>
+    <body>
+      <return value="new Entity($opts)"/>
+    </body>
+  </closure>
+</closures>
